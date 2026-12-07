@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sign in · eQA{% endblock %}
+
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/account.css' %}">{% endblock %}
+
+{% block content %}
+<main class="min-h-screen px-5 py-8 sm:px-8 lg:px-12">
+  <div class="mx-auto flex min-h-[calc(100vh-4rem)] max-w-7xl flex-col">
+    <header class="flex items-center justify-between">
+      <a class="brand-lockup" href="/" aria-label="eQA home">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <span class="text-xl font-semibold tracking-tight text-slate-900">eQA</span>
+      </a>
+      <span class="hidden text-sm text-slate-500 sm:block">A clearer way to build confidence</span>
+    </header>
+
+    <section class="grid flex-1 items-center gap-12 py-12 lg:grid-cols-[1fr_0.9fr] lg:gap-20 lg:py-16">
+      <div class="mx-auto w-full max-w-xl">
+        <div class="mb-8 inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-white/80 px-3 py-1.5 text-xs font-medium text-indigo-700 shadow-sm">
+          <span class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span>
+          Your quality workspace
+        </div>
+        <h1 class="max-w-lg text-4xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-5xl">Make every release feel <span class="text-indigo-600">more certain.</span></h1>
+        <p class="mt-5 max-w-lg text-base leading-7 text-slate-600">Bring your QA work into one calm, focused workspace. Sign in to pick up where your team left off.</p>
+
+        <div class="feature-stack mt-10 space-y-4">
+          <div class="feature-row"><span class="feature-icon">✓</span><div><p class="font-medium text-slate-800">One place for your QA work</p><p class="mt-1 text-sm text-slate-500">Keep projects, checks, and results together.</p></div></div>
+          <div class="feature-row"><span class="feature-icon">↗</span><div><p class="font-medium text-slate-800">A clear view of progress</p><p class="mt-1 text-sm text-slate-500">Understand what passed and what needs attention.</p></div></div>
+          <div class="feature-row"><span class="feature-icon">⌘</span><div><p class="font-medium text-slate-800">Designed for thoughtful teams</p><p class="mt-1 text-sm text-slate-500">Simple workflows that keep people in control.</p></div></div>
+        </div>
+        <p class="mt-12 text-xs text-slate-400">Secure access · Private by design</p>
+      </div>
+
+      <div class="mx-auto w-full max-w-md">
+        <section class="auth-card rounded-3xl border border-white bg-white p-6 shadow-xl shadow-slate-200/70 sm:p-9" aria-labelledby="auth-heading">
+          <div id="auth-panel">
+            <div class="mb-7">
+              <p class="text-sm font-medium text-indigo-600">Welcome to eQA</p>
+              <h2 id="auth-heading" class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">Sign in to your account</h2>
+              <p id="auth-subtitle" class="mt-2 text-sm leading-6 text-slate-500">Enter your details to access your workspace.</p>
+            </div>
+
+            <div class="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Account access">
+              <button class="auth-tab is-active" id="login-tab" type="button" role="tab" aria-selected="true" aria-controls="login-form">Sign in</button>
+              <button class="auth-tab" id="register-tab" type="button" role="tab" aria-selected="false" aria-controls="register-form">Create account</button>
+            </div>
+
+            <div class="notice hidden" id="notice" role="status" aria-live="polite"></div>
+
+            <form id="login-form" class="space-y-4" novalidate>
+              <label class="field-label" for="login-username">Username</label>
+              <input class="field-input" id="login-username" name="username" autocomplete="username" required>
+              <div><label class="field-label" for="login-password">Password</label>
+                <input class="field-input mt-2" id="login-password" name="password" type="password" autocomplete="current-password" required></div>
+              <button class="primary-button mt-2" type="submit"><span>Sign in</span><span aria-hidden="true">→</span></button>
+            </form>
+
+            <form id="register-form" class="hidden space-y-4" novalidate>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div><label class="field-label" for="first-name">First name</label><input class="field-input mt-2" id="first-name" name="first_name" autocomplete="given-name" required></div>
+                <div><label class="field-label" for="last-name">Last name</label><input class="field-input mt-2" id="last-name" name="last_name" autocomplete="family-name" required></div>
+              </div>
+              <div><label class="field-label" for="register-username">Username</label><input class="field-input mt-2" id="register-username" name="username" autocomplete="username" required></div>
+              <div><label class="field-label" for="register-email">Email <span class="font-normal text-slate-400">(optional)</span></label><input class="field-input mt-2" id="register-email" name="email" type="email" autocomplete="email"></div>
+              <div><label class="field-label" for="register-password">Password</label><input class="field-input mt-2" id="register-password" name="password" type="password" autocomplete="new-password" required></div>
+              <div><label class="field-label" for="password-confirm">Confirm password</label><input class="field-input mt-2" id="password-confirm" name="password_confirm" type="password" autocomplete="new-password" required></div>
+              <button class="primary-button mt-2" type="submit"><span>Create account</span><span aria-hidden="true">→</span></button>
+            </form>
+          </div>
+
+          <div class="hidden" id="profile-panel">
+            <p class="text-sm font-medium text-indigo-600">Your workspace</p>
+            <h2 class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">You’re signed in</h2>
+            <p class="mt-2 text-sm text-slate-500">Your account details are loaded securely from eQA.</p>
+            <div class="mt-7 rounded-2xl bg-slate-50 p-5">
+              <div class="profile-avatar" id="profile-initials" aria-hidden="true">EQ</div>
+              <p class="mt-4 text-lg font-semibold text-slate-900" id="profile-name"></p>
+              <p class="mt-1 text-sm text-slate-500" id="profile-username"></p>
+              <p class="mt-1 text-sm text-slate-500" id="profile-email"></p>
+            </div>
+            <button class="secondary-button mt-6" id="logout-button" type="button">Sign out</button>
+          </div>
+          <p class="mt-7 border-t border-slate-100 pt-5 text-center text-xs leading-5 text-slate-400">By continuing, you agree to use this workspace responsibly.</p>
+        </section>
+        <p class="mt-5 text-center text-xs text-slate-400">© <span id="current-year"></span> eQA. All rights reserved.</p>
+      </div>
+    </section>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
