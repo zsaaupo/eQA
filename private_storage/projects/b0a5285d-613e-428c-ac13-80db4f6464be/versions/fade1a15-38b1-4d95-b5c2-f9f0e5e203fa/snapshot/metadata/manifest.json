@@ -1,0 +1,192 @@
+{
+  "schema_version": "1.1",
+  "manifest_created_at": "2026-12-08T07:56:12.729180+00:00",
+  "extraction_completed_at": "2026-12-08T07:56:12.729180+00:00",
+  "extraction_policy_version": "1.0",
+  "project_id": "b0a5285d-613e-428c-ac13-80db4f6464be",
+  "snapshot_id": "fade1a15-38b1-4d95-b5c2-f9f0e5e203fa",
+  "source_type": "ZIP",
+  "original_archive": {
+    "filename": "django_employee_crud.zip",
+    "size_bytes": 25999,
+    "sha256": "03c4d970ec1f7562de861da4b75297de3b15973b045bfecb0b8c4dde2701329d"
+  },
+  "workspace": {
+    "root": "extracted_project",
+    "extraction_completed": true,
+    "file_count": 28,
+    "directory_count": 10,
+    "archive_entry_count": 38,
+    "total_size_bytes": 53143
+  },
+  "files": [
+    {
+      "path": "django_employee_crud/.gitignore",
+      "size_bytes": 106,
+      "extension": "",
+      "sha256": "acb5fb963d384860461586fd58245489dff2c658f7b8d24f5497963969c65627"
+    },
+    {
+      "path": "django_employee_crud/.env.example",
+      "size_bytes": 264,
+      "extension": ".example",
+      "sha256": "3bac71e381ec98a3f7fc174cc0bbe30b9847e7d7b1c1ff160680d2728130f4a2"
+    },
+    {
+      "path": "django_employee_crud/templates/employees/dashboard.html",
+      "size_bytes": 9545,
+      "extension": ".html",
+      "sha256": "c34b534bc67970919d9bcd0898a675fbed71c0a9ead1e932a4c13a21d2223fc0"
+    },
+    {
+      "path": "django_employee_crud/templates/accounts/login.html",
+      "size_bytes": 2021,
+      "extension": ".html",
+      "sha256": "4372a508c99a4e576011723ab9bdb3c1ca44b3a89ba952c3276fae1c81e2e280"
+    },
+    {
+      "path": "django_employee_crud/templates/base.html",
+      "size_bytes": 1970,
+      "extension": ".html",
+      "sha256": "fddf6a3b7c7b53c22bd0a381bd9291fe653fa6ae207593fbd9f1f6d5f03e6c76"
+    },
+    {
+      "path": "django_employee_crud/README.md",
+      "size_bytes": 7131,
+      "extension": ".md",
+      "sha256": "f9fb4b26c4a31a9098ac6ac62de01432d01dcf459533922b8f83def9c294e10e"
+    },
+    {
+      "path": "django_employee_crud/employees/web_urls.py",
+      "size_bytes": 120,
+      "extension": ".py",
+      "sha256": "877bbe825ff8de17862ebd51257405f86aaca4944f97dd1227f929d0ad6f1802"
+    },
+    {
+      "path": "django_employee_crud/employees/__init__.py",
+      "size_bytes": 0,
+      "extension": ".py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "django_employee_crud/employees/models.py",
+      "size_bytes": 1706,
+      "extension": ".py",
+      "sha256": "74abfaa4d5d5f94364e582cc656b2aefd08e59a17e6f60550950494550b2aa39"
+    },
+    {
+      "path": "django_employee_crud/employees/apps.py",
+      "size_bytes": 190,
+      "extension": ".py",
+      "sha256": "cfd0dc0bafa8d106e1ce3da12f65f3da3e7841191db70385f9c22d70379f60a0"
+    },
+    {
+      "path": "django_employee_crud/employees/admin.py",
+      "size_bytes": 494,
+      "extension": ".py",
+      "sha256": "2e67dc8ff7935a654209b9f9594183c8478a4c5edf8a43776c70a1d12f5d0ca7"
+    },
+    {
+      "path": "django_employee_crud/employees/tests.py",
+      "size_bytes": 3509,
+      "extension": ".py",
+      "sha256": "e725778d83db27e34db330dcf884d4e63e7cdc6c494d8195a60697bf32640a34"
+    },
+    {
+      "path": "django_employee_crud/employees/migrations/__init__.py",
+      "size_bytes": 0,
+      "extension": ".py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "django_employee_crud/employees/migrations/0001_initial.py",
+      "size_bytes": 2140,
+      "extension": ".py",
+      "sha256": "514cc8fc8863f7bebb1fc01812e2657f6258010fe9e3c712a250b8311b2626d5"
+    },
+    {
+      "path": "django_employee_crud/employees/api_urls.py",
+      "size_bytes": 204,
+      "extension": ".py",
+      "sha256": "de1519f978a71cb60458afba81b7ea805390a95e5c1e12426a45332d154e3bd0"
+    },
+    {
+      "path": "django_employee_crud/employees/views.py",
+      "size_bytes": 1989,
+      "extension": ".py",
+      "sha256": "95ba1406ce4e69d559865106b955150df1e828e9a7783ddeb9a8a2b5afcf9052"
+    },
+    {
+      "path": "django_employee_crud/employees/serializers.py",
+      "size_bytes": 1918,
+      "extension": ".py",
+      "sha256": "529ce5962d8bbe021e4a60c55b08f1bdfa147d819e190bd29764fa6f757a3a92"
+    },
+    {
+      "path": "django_employee_crud/employees/pagination.py",
+      "size_bytes": 202,
+      "extension": ".py",
+      "sha256": "9eea2c2b1aafef8efa241735bd0b8c4b06a0076456c2c50d941be5a4a2715fe6"
+    },
+    {
+      "path": "django_employee_crud/static/css/app.css",
+      "size_bytes": 600,
+      "extension": ".css",
+      "sha256": "36b140583ec3aa84a9e1c751e68ad0e0e74d1afb5475d9ea37b9e8465413219b"
+    },
+    {
+      "path": "django_employee_crud/static/js/employees.js",
+      "size_bytes": 12930,
+      "extension": ".js",
+      "sha256": "4c393b50465b85adf4ddac83ee4f77b461e68044e5d09b0533b5c73da8834063"
+    },
+    {
+      "path": "django_employee_crud/static/js/.keep",
+      "size_bytes": 0,
+      "extension": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "django_employee_crud/manage.py",
+      "size_bytes": 578,
+      "extension": ".py",
+      "sha256": "bdc83f59dd43a2bb94f036d9dce7d2957cf15480c3e04fb3022ed968f0fa110c"
+    },
+    {
+      "path": "django_employee_crud/config/__init__.py",
+      "size_bytes": 0,
+      "extension": ".py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "django_employee_crud/config/settings.py",
+      "size_bytes": 4625,
+      "extension": ".py",
+      "sha256": "a51c8e6a6499043e90681cbb834c909a6a9fd5ec96a50898bb80f31fa29d472b"
+    },
+    {
+      "path": "django_employee_crud/config/urls.py",
+      "size_bytes": 529,
+      "extension": ".py",
+      "sha256": "da34f4d7552afb0345db924dc68a0274ce4dbf10dbbebfc523fab4f972ba1ed6"
+    },
+    {
+      "path": "django_employee_crud/config/wsgi.py",
+      "size_bytes": 165,
+      "extension": ".py",
+      "sha256": "eae3ca58dd999ba3acca85130f6c2fbae3b7a511850b0bb692c9073c0d8a21d0"
+    },
+    {
+      "path": "django_employee_crud/config/asgi.py",
+      "size_bytes": 165,
+      "extension": ".py",
+      "sha256": "e49a3a79cddfa0654d6c6aaa1919db371e89bc0eeb8c121d84c7d3b828a0485b"
+    },
+    {
+      "path": "django_employee_crud/requirements.txt",
+      "size_bytes": 42,
+      "extension": ".txt",
+      "sha256": "31f4cfd475bd06b7f5c37551a2f1eb23b7824e67df855ef1552d98c8041d7329"
+    }
+  ]
+}

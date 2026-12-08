@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Projects · eQA{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/account.css' %}">{% endblock %}
+{% block content %}
+<main class="min-h-screen px-5 py-8 sm:px-8 lg:px-12">
+  <div class="mx-auto max-w-7xl">
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <a class="brand-lockup" href="/" aria-label="eQA home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span class="text-xl font-semibold tracking-tight text-slate-900">eQA</span></a>
+      <div class="flex items-center gap-4"><span id="signed-in-user" class="text-sm text-slate-500"></span><a class="text-sm font-medium text-indigo-700 hover:text-indigo-900" href="/">Account</a></div>
+    </header>
+
+    <section class="py-10 sm:py-14">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div><p class="text-sm font-semibold text-indigo-600">Project workspace</p><h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Your projects</h1><p class="mt-3 max-w-2xl text-slate-600">Keep project snapshots together. Upload a ZIP to save a private version and track its processing status.</p></div>
+        <button id="refresh-projects" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50" type="button">Refresh</button>
+      </div>
+
+      <div id="workspace-notice" class="notice hidden mt-6" role="status" aria-live="polite"></div>
+      <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.8fr)]">
+        <section class="rounded-3xl border border-white bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8" aria-labelledby="projects-heading">
+          <div class="flex items-center justify-between"><h2 id="projects-heading" class="text-lg font-semibold text-slate-900">Projects</h2><span id="project-count" class="text-sm text-slate-500">0 projects</span></div>
+          <div id="project-list" class="mt-5 space-y-3"><p class="text-sm text-slate-500">Loading projects…</p></div>
+        </section>
+
+        <section class="rounded-3xl border border-white bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8" aria-labelledby="create-heading">
+          <h2 id="create-heading" class="text-lg font-semibold text-slate-900">Create a project</h2>
+          <form id="create-project-form" class="mt-5 space-y-4">
+            <div><label class="field-label" for="project-name">Project name</label><input class="field-input" id="project-name" name="name" maxlength="150" required></div>
+            <div><label class="field-label" for="project-description">Description <span class="font-normal text-slate-400">(optional)</span></label><textarea class="field-input min-h-24" id="project-description" name="description" rows="3"></textarea></div>
+            <button class="primary-button" type="submit"><span>Create project</span><span aria-hidden="true">＋</span></button>
+          </form>
+        </section>
+      </div>
+
+      <section id="project-detail" class="mt-6 hidden rounded-3xl border border-white bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8" aria-live="polite"></section>
+    </section>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/projects.js' %}" defer></script>{% endblock %}

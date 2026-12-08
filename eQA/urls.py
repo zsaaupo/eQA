@@ -17,9 +17,12 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 from account.page_views import AuthPageView
+from account.page_views import ProjectWorkspaceView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', AuthPageView.as_view(), name='home'),
+    path('projects/', ProjectWorkspaceView.as_view(), name='projects'),
     path('account/api/', include('account.urls')),
+    path('project/api/', include('project.urls')),
 ]
