@@ -7,7 +7,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage
-from django.db import transaction
+from django.db import OperationalError, transaction
 from django.utils import timezone
 from django.http import Http404
 from django.utils.decorators import method_decorator
@@ -48,11 +48,25 @@ class ProjectStorageQuotaExceeded(Exception):
     pass
 
 
-def owned_project(user, project_id):
+def owned_project(user, project_id, *, for_update=False):
+    projects = Project.objects.select_for_update() if for_update else Project.objects
     try:
-        return Project.objects.get(owner=user, uuid=project_id)
+        return projects.get(owner=user, uuid=project_id)
     except Project.DoesNotExist as exc:
         raise Http404 from exc
+
+
+def remove_project_storage(project_id):
+    try:
+        root = Path(settings.PROJECT_STORAGE_ROOT).resolve()
+        directory = root / "projects" / str(project_id)
+        if directory.resolve() != directory:
+            raise OSError("Project storage path resolves outside its expected location.")
+        shutil.rmtree(directory)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        logger.exception("Could not remove private storage for deleted project_uuid=%s", project_id)
 
 
 class ProjectListCreateView(APIView):
@@ -78,6 +92,33 @@ class ProjectDetailView(APIView):
     def get(self, request, project_id):
         project = owned_project(request.user, project_id)
         return Response(ProjectSerializer(project).data)
+
+    def delete(self, request, project_id):
+        try:
+            with transaction.atomic():
+                project = owned_project(request.user, project_id, for_update=True)
+                job_statuses = set(ProjectIngestionJob.objects.select_for_update(of=("self",)).filter(
+                    project_version__project=project,
+                ).values_list("status", flat=True))
+                if job_statuses.intersection((
+                    ProjectIngestionJob.Status.RUNNING, ProjectIngestionJob.Status.FINALIZING,
+                )):
+                    return Response(
+                        {"detail": "This project has an upload being processed. Try again when processing finishes."},
+                        status=status.HTTP_409_CONFLICT,
+                    )
+                project.delete()
+                transaction.on_commit(lambda: remove_project_storage(project_id))
+        except OperationalError as exc:
+            # SQLite can reject a read-to-write upgrade when ingestion writes concurrently.
+            if "locked" not in str(exc).lower():
+                raise
+            return Response(
+                {"detail": "The project could not be deleted right now. Try again shortly."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        logger.info("Project deleted project_uuid=%s", project_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 @method_decorator(csrf_protect, name="dispatch")
@@ -133,9 +174,10 @@ class ProjectVersionUploadView(APIView):
         version_uuid = __import__("uuid").uuid4()
         relative_key = f"projects/{project.uuid}/versions/{version_uuid}/source/original.zip"
         storage = FileSystemStorage(location=storage_root)
-        version_number = (project.versions.order_by("-version_number").values_list("version_number", flat=True).first() or 0) + 1
         try:
             with transaction.atomic():
+                project = owned_project(request.user, project_id, for_update=True)
+                version_number = (project.versions.values_list("version_number", flat=True).first() or 0) + 1
                 user_versions = ProjectVersion.objects.filter(project__owner=request.user)
                 used_bytes = sum(user_versions.values_list("original_size", flat=True))
                 used_bytes += sum(user_versions.values_list("extracted_size", flat=True))
@@ -244,17 +286,19 @@ class ProjectVersionRetryView(APIView):
     def post(self, request, project_id, version_id):
         from .services.ingestion_recovery import trigger_startup_recovery
         trigger_startup_recovery()
-        project = owned_project(request.user, project_id)
-        try:
-            version = project.versions.get(uuid=version_id)
-        except ProjectVersion.DoesNotExist as exc:
-            raise Http404 from exc
-        if version.extraction_status != ProjectVersion.Status.FAILED:
-            return Response({"error": "Only retryable failed versions can be retried. Rejected uploads are permanent failures."}, status=409)
-        job = version.jobs.order_by("-created_at").first()
-        if job is None or job.attempt_count >= job.max_attempts or job.status == ProjectIngestionJob.Status.RUNNING:
-            return Response({"error": "This version is not eligible for retry."}, status=409)
         with transaction.atomic():
+            project = owned_project(request.user, project_id, for_update=True)
+            try:
+                version = project.versions.get(uuid=version_id)
+            except ProjectVersion.DoesNotExist as exc:
+                raise Http404 from exc
+            if version.extraction_status != ProjectVersion.Status.FAILED:
+                return Response({"error": "Only retryable failed versions can be retried. Rejected uploads are permanent failures."}, status=409)
+            job = version.jobs.select_for_update().order_by("-created_at").first()
+            if job is None or job.attempt_count >= job.max_attempts or job.status in (
+                ProjectIngestionJob.Status.RUNNING, ProjectIngestionJob.Status.FINALIZING,
+            ):
+                return Response({"error": "This version is not eligible for retry."}, status=409)
             job.status = ProjectIngestionJob.Status.PENDING
             job.current_stage = "RECEIVING"
             job.progress_percentage = 0

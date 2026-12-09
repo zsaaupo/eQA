@@ -2,6 +2,7 @@
 
 import io
 import tempfile
+import uuid
 import zipfile
 from pathlib import Path
 
@@ -85,6 +86,54 @@ class ProjectAPITests(TestCase):
         hidden = Project.objects.create(owner=self.other_user, name="Hidden")
         response = self.client.get(f"/project/api/projects/{hidden.uuid}/")
         self.assertEqual(response.status_code, 404)
+
+    def test_delete_project_removes_versions_jobs_and_private_storage(self):
+        from .services.ingestion_service import process_ingestion_job
+
+        ready = self.upload().data["data"]
+        self.assertTrue(process_ingestion_job(ready["job_id"]))
+        pending = self.upload().data["data"]
+        other_project = Project.objects.create(owner=self.user, name="Other project")
+        other_upload = self.upload(project=other_project).data["data"]
+        projects_root = Path(self.temp_storage.name) / "projects"
+        project_root = projects_root / str(self.project.uuid)
+        self.assertTrue((project_root / "versions" / ready["version_id"] / "snapshot").is_dir())
+
+        url = f"/project/api/projects/{self.project.uuid}/"
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.delete(url)
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Project.objects.filter(uuid=self.project.uuid).exists())
+        self.assertFalse(ProjectVersion.objects.filter(project=self.project).exists())
+        self.assertFalse(ProjectIngestionJob.objects.filter(uuid__in=[ready["job_id"], pending["job_id"]]).exists())
+        self.assertFalse(project_root.exists())
+        self.assertTrue((projects_root / str(other_project.uuid)).is_dir())
+        self.assertTrue(ProjectIngestionJob.objects.filter(uuid=other_upload["job_id"]).exists())
+        self.assertEqual(self.client.delete(url).status_code, 404)
+
+    def test_delete_project_requires_owner_session_and_csrf_token(self):
+        url = f"/project/api/projects/{self.project.uuid}/"
+        client = APIClient(enforce_csrf_checks=True)
+        self.assertEqual(client.delete(url).status_code, 403)
+        client.force_login(self.other_user)
+        csrf_token = client.get("/account/api/csrf/").data["csrfToken"]
+        self.assertEqual(client.delete(url, HTTP_X_CSRFTOKEN=csrf_token).status_code, 404)
+        client.force_login(self.user)
+        self.assertEqual(client.delete(url).status_code, 403)
+        csrf_token = client.get("/account/api/csrf/").data["csrfToken"]
+        self.assertEqual(client.delete(url, HTTP_X_CSRFTOKEN=csrf_token).status_code, 204)
+
+    def test_delete_project_conflicts_while_ingestion_is_active(self):
+        uploaded = self.upload().data["data"]
+        job = claim_job(uuid.uuid4(), job_id=uploaded["job_id"])
+        url = f"/project/api/projects/{self.project.uuid}/"
+        for active_status in (ProjectIngestionJob.Status.RUNNING, ProjectIngestionJob.Status.FINALIZING):
+            with self.subTest(status=active_status):
+                ProjectIngestionJob.objects.filter(pk=job.pk).update(status=active_status)
+                self.assertEqual(self.client.delete(url).status_code, 409)
+                self.assertTrue(Project.objects.filter(uuid=self.project.uuid).exists())
+                self.assertTrue((Path(self.temp_storage.name) / job.project_version.original_storage_key).is_file())
 
     def test_anonymous_user_cannot_list_projects(self):
         response = APIClient().get("/project/api/new/")

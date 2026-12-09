@@ -5,6 +5,8 @@
   const detail = document.querySelector("#project-detail");
   const notice = document.querySelector("#workspace-notice");
   let csrfToken = "";
+  let projects = [];
+  let projectListRequest = 0;
   let selectedProject = null;
   const pollers = new Map();
 
@@ -57,7 +59,7 @@
     return button;
   }
 
-  function renderProjects(projects) {
+  function renderProjects() {
     list.replaceChildren();
     document.querySelector("#project-count").textContent = `${projects.length} ${projects.length === 1 ? "project" : "projects"}`;
     if (!projects.length) {
@@ -71,14 +73,52 @@
       info.append(element("p", "mt-1 line-clamp-2 text-sm text-slate-500", project.description || "No description"));
       const meta = project.version_count ? `${project.version_count} version${project.version_count === 1 ? "" : "s"}` : "No versions";
       info.append(element("p", "mt-2 text-xs text-slate-400", `${meta} · ${project.latest_version ? `Latest ready: v${project.latest_version}` : "No ready version"}`));
-      card.append(info, actionButton("Open", () => openProject(project)));
+      const actions = element("div", "flex flex-wrap gap-2");
+      const remove = actionButton("Delete", () => deleteProject(project, remove), "!text-red-700 hover:!bg-red-50 disabled:opacity-60");
+      remove.setAttribute("aria-label", `Delete ${project.name}`);
+      actions.append(actionButton("Open", () => openProject(project)), remove);
+      card.append(info, actions);
       list.append(card);
     });
   }
 
   async function loadProjects() {
+    const request = ++projectListRequest;
     const data = await apiGet("new/");
-    renderProjects(data.results || []);
+    if (request !== projectListRequest) return;
+    projects = data.results || [];
+    renderProjects();
+  }
+
+  async function deleteProject(project, button) {
+    if (!window.confirm(`Delete “${project.name}” and all its uploaded versions? This action is permanent.`)) return;
+    button.disabled = true;
+    try {
+      await refreshCsrf();
+      await json(await fetch(`${projectApi}projects/${project.uuid}/`, {
+        method: "DELETE", credentials: "same-origin", headers: { "X-CSRFToken": csrfToken }
+      }));
+    } catch (error) {
+      button.disabled = false;
+      showNotice(error.message);
+      return;
+    }
+
+    if (selectedProject?.uuid === project.uuid) {
+      selectedProject = null;
+      detail.classList.add("hidden");
+      detail.replaceChildren();
+    }
+    for (const [jobId, poller] of pollers) {
+      if (poller.projectId !== project.uuid) continue;
+      clearTimeout(poller.timer);
+      pollers.delete(jobId);
+    }
+    projects = projects.filter((entry) => entry.uuid !== project.uuid);
+    renderProjects();
+    document.querySelector("#refresh-projects").focus();
+    showNotice(`Deleted “${project.name}”.`, "success");
+    await loadProjects().catch(() => showNotice("Project deleted. The project list could not be refreshed."));
   }
 
   function renderVersions(project, versions) {
@@ -102,7 +142,7 @@
           try {
             const result = await apiPost(`projects/${project.uuid}/versions/${version.uuid}/retry/`);
             showNotice("Retry queued.", "success");
-            watchJob(result.uuid);
+            watchJob(project, result.uuid);
           } catch (error) { showNotice(error.message); }
         }));
       }
@@ -119,6 +159,7 @@
         apiGet(`projects/${project.uuid}/`),
         apiGet(`projects/${project.uuid}/versions/`)
       ]);
+      if (selectedProject !== project) return;
       detail.replaceChildren();
       const heading = element("div", "flex flex-wrap items-start justify-between gap-4");
       const copy = element("div");
@@ -154,7 +195,9 @@
       const versionList = renderVersions(project, versionData.results || []);
       versionList.id = "version-list";
       detail.append(versionList);
-    } catch (error) { handleApiError(error); }
+    } catch (error) {
+      if (selectedProject === project) handleApiError(error);
+    }
   }
 
   function formatBytes(value) {
@@ -200,39 +243,45 @@
       showNotice(result.message || "Upload received. Processing is queued.", "success");
       progress.value = 100; progressLabel.textContent = "Upload complete · processing queued";
       await loadProjects();
-      await openProject(project);
-      watchJob(result.data.job_id);
+      if (selectedProject?.uuid === project.uuid) await openProject(project);
+      if (projects.some((entry) => entry.uuid === project.uuid)) watchJob(project, result.data.job_id);
     } catch (error) { showNotice(error.message); }
     finally { button.disabled = false; }
   }
 
-  function watchJob(jobId) {
+  function watchJob(project, jobId) {
     if (pollers.has(jobId)) return;
+    const poller = { projectId: project.uuid, timer: null };
+    pollers.set(jobId, poller);
     const terminal = new Set(["SUCCEEDED", "REJECTED", "FAILED", "CANCELLED"]);
     let delay = 2000;
     const poll = async () => {
       try {
         const job = await apiGet(`ingestion-jobs/${jobId}/`);
+        if (!pollers.has(jobId)) return;
         const stageNames = { RECEIVING: "Queued", ARCHIVE_VALIDATION: "Validating archive", ARCHIVE_INSPECTION: "Inspecting ZIP", EXTRACTION: "Extracting files", MANIFEST_GENERATION: "Generating manifest", FINALIZATION: "Finalizing snapshot", FINALIZING: "Finalizing snapshot", COMPLETED: "Ready for analysis", RETRY_WAIT: "Waiting to retry" };
         const readable = stageNames[job.current_stage] || job.current_stage || job.status;
         const progress = job.total_files ? ` · ${job.files_processed}/${job.total_files} files · ${formatBytes(job.bytes_extracted)} extracted` : "";
         showNotice(`${readable} · ${job.progress_percentage}% · attempt ${job.attempt_count}${progress}`, job.status === "FAILED" || job.status === "REJECTED" ? "error" : "success");
         if (terminal.has(job.status)) {
-          clearTimeout(pollers.get(jobId)); pollers.delete(jobId);
-          if (selectedProject) { await loadProjects(); await openProject(selectedProject); }
+          await loadProjects();
+          if (!pollers.has(jobId)) return;
+          if (selectedProject?.uuid === project.uuid) await openProject(project);
+          if (!pollers.delete(jobId)) return;
           if (job.last_error_message) showNotice(job.last_error_message);
           else if (job.status === "SUCCEEDED") showNotice("Project is ready for analysis.", "success");
           return;
         }
         delay = Math.min(10000, Math.round(delay * 1.3));
       } catch (error) {
+        if (!pollers.has(jobId)) return;
         if (error.status === 403 || error.status === 404) {
-          clearTimeout(pollers.get(jobId)); pollers.delete(jobId);
+          pollers.delete(jobId);
           showNotice(error.message);
           return;
         }
       }
-      pollers.set(jobId, setTimeout(poll, delay));
+      poller.timer = setTimeout(poll, delay);
     };
     poll();
   }
