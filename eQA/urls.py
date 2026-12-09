@@ -19,11 +19,17 @@ from django.urls import include, path
 
 from account.page_views import AuthPageView
 from project.page_views import ProjectWorkspaceView
+from understanding.views import version_understanding
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', AuthPageView.as_view(), name='home'),
     path('projects/', ProjectWorkspaceView.as_view(), name='projects'),
+    path(
+        'projects/<uuid:project_id>/versions/<uuid:version_id>/understanding/',
+        version_understanding,
+        name='project-understanding',
+    ),
     path('account/api/', include('account.urls')),
     path('project/api/', include('project.urls')),
 ]

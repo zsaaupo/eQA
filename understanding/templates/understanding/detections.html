@@ -1,0 +1,97 @@
+<section class="report-card" aria-labelledby="api-heading">
+  <div class="report-card-heading">
+    <h2 id="api-heading">API views <span>({{ inventory.document.api_views|length }})</span></h2>
+    <p>HTTP methods and viewset actions explicitly declared in source.</p>
+  </div>
+  {% for view in inventory.document.api_views %}
+  <article class="report-field">
+    <div class="report-field-title">
+      <h3>{{ view.name }}</h3>
+      <span class="report-badge report-badge--excluded">{{ view.framework }} · {{ view.kind }}</span>
+    </div>
+    <p class="report-route-target">{% include "understanding/source_location.html" with source=view.source only %}</p>
+    <ul class="report-detection-items">
+      {% for operation in view.operations %}
+      <li>
+        <span class="report-badge">{{ operation.method }}</span>
+        <code>{{ operation.handler }}</code> · {% include "understanding/source_location.html" with source=operation.source only %}
+      </li>
+      {% empty %}
+      <li class="report-context">No HTTP methods were declared directly on this view. See Routes for explicit action mappings.</li>
+      {% endfor %}
+    </ul>
+  </article>
+  {% empty %}
+  <p class="report-empty">No supported API or class-view declarations were detected.</p>
+  {% endfor %}
+</section>
+
+<section class="report-card" aria-labelledby="models-heading">
+  <div class="report-card-heading">
+    <h2 id="models-heading">Django models <span>({{ inventory.document.models|length }})</span></h2>
+    <p>Declared model fields, relationships, and constraints.</p>
+  </div>
+  {% for model in inventory.document.models %}
+  <article class="report-field">
+    <div class="report-field-title">
+      <h3>{{ model.name }}</h3>
+      {% if model.status == "unresolved" %}
+      <span class="report-badge report-badge--partial">Unresolved model candidate</span>
+      {% else %}
+      <span class="report-badge report-badge--excluded">{{ model.fields|length }} field declaration{{ model.fields|length|pluralize }}</span>
+      {% endif %}
+    </div>
+    <p class="report-route-target">{% include "understanding/source_location.html" with source=model.source only %}</p>
+    {% if model.reason %}<p class="report-route-target">{{ model.reason }}</p>{% endif %}
+    <ul class="report-detection-items">
+      {% for field in model.fields %}
+      <li>
+        <strong>{{ field.name }}</strong> · <code>{{ field.field_type }}</code>
+        {% if field.status == "unresolved" %}<span class="report-badge report-badge--partial">Unresolved field</span>{% endif %}
+        {% if field.related_model %} → <code>{{ field.related_model }}</code>{% endif %}
+        <details class="report-field-source">
+          <summary>{% include "understanding/source_location.html" with source=field.source only %}</summary>
+          <ul class="report-detection-items">
+            {% for constraint in field.constraints %}
+            <li>{% include "understanding/model_constraint.html" with constraint=constraint only %}</li>
+            {% empty %}
+            <li>No supported field constraints were declared directly.</li>
+            {% endfor %}
+          </ul>
+        </details>
+      </li>
+      {% endfor %}
+      {% for constraint in model.constraints %}
+      <li>
+        {% include "understanding/model_constraint.html" with constraint=constraint only %}
+        <span class="report-field-source"> · {% include "understanding/source_location.html" with source=constraint.source only %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </article>
+  {% empty %}
+  <p class="report-empty">No supported Django model declarations were detected.</p>
+  {% endfor %}
+</section>
+
+<section class="report-card" aria-labelledby="declarations-heading">
+  <div class="report-card-heading">
+    <h2 id="declarations-heading">Python declarations <span>({{ inventory.document.declarations|length }})</span></h2>
+    <p>Module-level functions and classes, plus methods declared directly on those classes.</p>
+  </div>
+  {% if inventory.document.declarations %}
+  <details class="report-empty">
+    <summary>Browse declarations</summary>
+    <ul class="report-detection-items">
+      {% for declaration in inventory.document.declarations %}
+      <li>
+        <span class="report-badge report-badge--excluded">{{ declaration.kind|capfirst }}</span>
+        <code>{{ declaration.name }}</code> · {% include "understanding/source_location.html" with source=declaration.source only %}
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% else %}
+  <p class="report-empty">No Python declarations were detected in the assessed files.</p>
+  {% endif %}
+</section>

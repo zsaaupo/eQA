@@ -137,6 +137,12 @@
       }
       row.append(copy);
       table.append(row);
+      if (version.understanding_url) {
+        const link = element("a", "rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-slate-50", "View understanding");
+        link.href = version.understanding_url;
+        link.setAttribute("aria-label", `View understanding for version ${version.version_number}`);
+        row.append(link);
+      }
       if (version.extraction_status === "FAILED") {
         row.append(actionButton("Retry", async () => {
           try {

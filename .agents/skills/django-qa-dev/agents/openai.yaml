@@ -1,0 +1,6 @@
+interface:
+  display_name: "Django QA Development"
+  short_description: "Make bounded, verified Django QA-system changes"
+  default_prompt: "Use $django-qa-dev to implement this Django task with minimal verified changes and targeted tests."
+policy:
+  allow_implicit_invocation: true

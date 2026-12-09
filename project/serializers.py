@@ -1,3 +1,4 @@
+from django.urls import reverse
 from rest_framework import serializers
 
 from .models import Project, ProjectVersion, ProjectIngestionJob
@@ -18,10 +19,21 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 
 class ProjectVersionSerializer(serializers.ModelSerializer):
+    understanding_url = serializers.SerializerMethodField()
+
     class Meta:
         model = ProjectVersion
-        fields = ("id", "uuid", "version_number", "version_label", "source_type", "original_filename", "original_size", "created_at", "extraction_status", "extracted_file_count", "extracted_directory_count", "extracted_size")
+        fields = (
+            "id", "uuid", "version_number", "version_label", "source_type", "original_filename",
+            "original_size", "created_at", "extraction_status", "extracted_file_count",
+            "extracted_directory_count", "extracted_size", "understanding_url",
+        )
         read_only_fields = fields
+
+    def get_understanding_url(self, version):
+        if version.extraction_status == ProjectVersion.Status.READY:
+            return reverse("project-understanding", args=(version.project.uuid, version.uuid))
+        return None
 
 
 class IngestionJobSerializer(serializers.ModelSerializer):

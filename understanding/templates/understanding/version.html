@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Project understanding · eQA{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/understanding.css' %}">{% endblock %}
+{% block content %}
+<main class="understanding">
+  <nav class="report-nav" aria-label="Workspace">
+    <a href="{% url 'projects' %}">← All projects</a>
+    {% if inventory %}
+    <div class="report-nav-section-links">
+      <a href="#routes-heading">Routes ↓</a>
+      {% if detections_available %}
+      <a href="#api-heading">API views ↓</a>
+      <a href="#models-heading">Models ↓</a>
+      <a href="#declarations-heading">Declarations ↓</a>
+      {% endif %}
+      <a href="#files-heading">Source files ↓</a>
+    </div>
+    {% endif %}
+  </nav>
+
+  <header class="report-header">
+    <div>
+      <p class="report-project">{{ version.project.name }}</p>
+      <h1>Project understanding</h1>
+      <p class="report-meta">Version {{ version.version_number }}{% if version.version_label %} · {{ version.version_label }}{% endif %}</p>
+    </div>
+    {% if job %}
+    <p id="understanding-status" class="report-badge report-badge--{{ job.status }}" role="status"{% if pending %} data-pending{% endif %}>{{ job.get_status_display }}{% if pending %}…{% endif %}</p>
+    {% endif %}
+  </header>
+
+  {% if inventory %}
+  <dl class="report-stats">
+    <div><dt>Snapshot files</dt><dd>{{ files.paginator.count }}</dd></div>
+    <div><dt>Detected components</dt><dd>{{ inventory.document.components|length }}</dd></div>
+    <div><dt>Serializer fields</dt><dd>{{ inventory.document.fields|length }}</dd></div>
+    <div><dt>Files needing review</dt><dd>{{ review_count }}</dd></div>
+  </dl>
+  <section class="report-card" aria-labelledby="routes-heading">
+    <div class="report-card-heading">
+      <h2 id="routes-heading">Routes{% if routes_available %} <span>({{ inventory.document.routes|length }})</span>{% endif %}</h2>
+      <p>Declared URL patterns, linked source, and mount paths derived from static includes.</p>
+    </div>
+    {% if not routes_available or pending or can_start or job.failure_reason %}
+    <div class="report-empty">
+      {% if pending %}
+      <p>Project detection is in progress.</p>
+      {% elif can_start %}
+      <form method="post">
+        {% csrf_token %}
+        <button class="report-button" type="submit">{% if routes_available %}Refresh project detection{% else %}Analyze snapshot{% endif %}</button>
+      </form>
+      {% endif %}
+      {% if job.failure_reason %}<p class="report-error">{{ job.failure_reason }}</p>{% endif %}
+    </div>
+    {% endif %}
+    {% if routes_available %}
+    {% if inventory.document.detection_limits %}<p class="report-card-note">Detection limits reached for {{ inventory.document.detection_limits|join:", " }}.</p>{% endif %}
+    {% if not inventory.document.detection_limits and inventory.document.route_limit_reached %}<p class="report-card-note">The report reached the route limit.</p>{% endif %}
+    {% if inventory.document.mount_limit_reached %}<p class="report-card-note">Some mounted paths exceeded the report limit.</p>{% endif %}
+    {% for route in inventory.document.routes %}
+    <article class="report-field">
+      <div class="report-field-title">
+        <h3>{% if route.pattern is None %}Unknown pattern{% elif not route.pattern %}Empty pattern{% else %}{{ route.pattern }}{% endif %}</h3>
+        {% if route.status == "unresolved" %}
+        <p class="report-badge report-badge--partial">Unresolved</p>
+        {% else %}
+        <p class="report-badge report-badge--complete">Linked</p>
+        {% endif %}
+      </div>
+      <p class="report-route-target">
+        {% if route.target_kind == "include" %}Included URLconf{% else %}Linked view{% endif %}
+        {% if route.target %}<code>{{ route.target }}</code>{% else %} <span>Unknown</span>{% endif %}
+      </p>
+      {% if route.reason %}<p class="report-route-target">{{ route.reason }}</p>{% endif %}
+      {% if route.operations %}
+      <ul class="report-detection-items">
+        {% for operation in route.operations %}
+        <li><span class="report-badge">{{ operation.method }}</span> <code>{{ operation.handler }}</code></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if route.mounted_patterns %}
+      <div class="report-route-target">
+        <p>Mounted patterns</p>
+        <ul>
+          {% for pattern in route.mounted_patterns %}
+          <li><code>{{ pattern }}</code></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      <details class="report-field-source">
+        <summary><code>{{ route.source.path }}</code>{% if route.source.line_start == route.source.line_end %}, line {{ route.source.line_start }}{% else %}, lines {{ route.source.line_start }}–{{ route.source.line_end }}{% endif %}</summary>
+        <dl class="report-hashes">
+          <div><dt>File SHA-256</dt><dd>{{ route.source.file_sha256 }}</dd></div>
+          {% if route.target_source %}
+          <div>
+            <dt>{% if route.target_kind == "include" %}Included URLconf source{% else %}View source{% endif %}</dt>
+            <dd>{{ route.target_source.path }}, line {{ route.target_source.line_start }}</dd>
+          </div>
+          <div><dt>Target file SHA-256</dt><dd>{{ route.target_source.file_sha256 }}</dd></div>
+          {% endif %}
+        </dl>
+      </details>
+    </article>
+    {% empty %}
+    <p class="report-empty">No supported Django route declarations were discovered.</p>
+    {% endfor %}
+    {% endif %}
+  </section>
+  <div class="report-grid">
+    <section class="report-card" aria-labelledby="fields-heading">
+      <div class="report-card-heading">
+        <h2 id="fields-heading">Serializer fields</h2>
+        <p>Direct DRF field declarations at the request-validation layer.</p>
+      </div>
+      {% if inventory.document.field_limit_reached %}<p class="report-card-note">The report reached the serializer field limit.</p>{% endif %}
+      <div class="report-fields">
+        {% for field in inventory.document.fields %}
+        <article class="report-field">
+          <div class="report-field-title">
+            <h3>{{ field.name }}</h3>
+            {% if field.minimum_status == "declared" %}
+            <p class="report-badge report-badge--complete">Inclusive minimum <strong>{{ field.minimum.value }}</strong></p>
+            {% elif field.minimum_status == "unresolved" %}
+            <p class="report-badge report-badge--partial">{% if field.reason %}Unresolved field{% else %}Unresolved minimum{% endif %}</p>
+            {% elif field.minimum_status == "absent" %}
+            <p class="report-badge report-badge--excluded">Minimum undeclared</p>
+            {% endif %}
+          </div>
+          <p class="report-route-target">{% if field.field_type %}{{ field.field_type }}{% else %}{{ field.data_type|capfirst }}{% endif %}</p>
+          {% if field.reason %}<p class="report-route-target">{{ field.reason }}</p>{% endif %}
+          <details class="report-field-source">
+            <summary><code>{{ field.source.path }}</code>, lines {{ field.source.line_start }}–{{ field.source.line_end }}</summary>
+            <dl class="report-hashes">
+              <div><dt>File SHA-256</dt><dd>{{ field.source.file_sha256 }}</dd></div>
+            </dl>
+          </details>
+        </article>
+        {% empty %}
+        <p class="report-empty">No supported direct serializer fields were discovered.</p>
+        {% endfor %}
+      </div>
+    </section>
+    <div class="report-sidebar">
+      <section class="report-card report-card--padded" aria-labelledby="file-analysis-heading">
+        <h2 id="file-analysis-heading">File analysis</h2>
+        {% if files.paginator.count %}
+        <div class="report-meter" aria-hidden="true">
+          {% for group in file_groups %}
+          {% if group.count %}<span class="report-meter--{{ group.tone }}" style="--file-count: {{ group.count|slugify }}"></span>{% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+        <ul class="report-legend">
+          {% for group in file_groups %}
+          <li>
+            <span class="report-dot report-meter--{{ group.tone }}" aria-hidden="true"></span>
+            <span>{{ group.label }}</span><strong>{{ group.count }}</strong>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      <section class="report-card report-card--padded" aria-labelledby="components-heading">
+        <h2 id="components-heading">Components</h2>
+        <ul class="report-components">
+          {% for component in inventory.document.components %}
+          <li>
+            <h3>{% if component.name and component.name != component.root %}{{ component.name }} · {% endif %}<code>{{ component.root }}</code></h3>
+            <p>{{ component.language }} · {% if component.frameworks %}{{ component.frameworks|join:", " }}{% elif component.framework == "Unknown" %}Unknown framework{% else %}{{ component.framework }}{% endif %}</p>
+            {% if component.framework_scope %}<p>{{ component.framework_scope }}</p>{% endif %}
+            <p>Resolved framework version {{ component.framework_version|lower }}</p>
+            {% if component.evidence %}
+            <details class="report-field-source">
+              <summary>Component evidence</summary>
+              <ul class="report-detection-items">
+                {% for item in component.evidence %}
+                <li>{{ item.kind }} · {% include "understanding/source_location.html" with source=item.source only %}{% if item.urlconf %} · <code>{{ item.urlconf }}</code>{% endif %}</li>
+                {% endfor %}
+              </ul>
+            </details>
+            {% else %}
+            <p>{% include "understanding/source_location.html" with source=component.source only %}</p>
+            {% endif %}
+          </li>
+          {% empty %}
+          <li>No component was identified in the assessed files.</li>
+          {% endfor %}
+        </ul>
+        <p class="report-context">Static discovery uses source and configuration evidence. Runtime behavior and overall discovery coverage are unknown.</p>
+      </section>
+      {% if detections_available %}
+      <section class="report-card report-card--padded" aria-labelledby="versions-heading">
+        <h2 id="versions-heading">Declared versions</h2>
+        <ul class="report-detection-items">
+          {% for dependency in inventory.document.declared_versions %}
+          <li><strong>{{ dependency.framework }}</strong> {% if dependency.declared %}<code>{{ dependency.declared }}</code>{% else %}· No version specified{% endif %} · {% include "understanding/source_location.html" with source=dependency.source only %}</li>
+          {% empty %}
+          <li>No supported version declarations were detected.</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+  {% if detections_available %}{% include "understanding/detections.html" %}{% endif %}
+  {% else %}
+  <section class="report-card report-card--padded" aria-labelledby="analysis-heading">
+    <h2 id="analysis-heading">Snapshot analysis</h2>
+    {% if not ready %}
+    <p>This snapshot is currently unavailable for analysis.</p>
+    {% elif pending %}
+    <p>The report will open when source analysis finishes.</p>
+    {% elif not job %}
+    <p>Analyze the ZIP to see its routes, components, supported serializer fields, and files that need review.</p>
+    {% endif %}
+    {% if request_error %}<p class="report-error" role="alert">{{ request_error }}</p>{% endif %}
+    {% if job.failure_reason %}<p class="report-error">{{ job.failure_reason }}</p>{% endif %}
+    {% if can_start %}
+    <form method="post">
+      {% csrf_token %}
+      <button class="report-button" type="submit">{% if job %}Retry analysis{% else %}Analyze snapshot{% endif %}</button>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="report-card report-card--padded" aria-labelledby="snapshot-heading">
+    <h2 id="snapshot-heading">Source snapshot</h2>
+    <p class="report-snapshot-name">{{ version.original_filename }}</p>
+    <details class="report-evidence">
+      <summary>Snapshot digests</summary>
+      <dl class="report-hashes">
+        <div><dt>Original ZIP SHA-256</dt><dd>{{ version.original_sha256 }}</dd></div>
+        {% if inventory %}
+        <div><dt>Manifest SHA-256</dt><dd>{{ inventory.manifest_sha256 }}</dd></div>
+        <div><dt>Inventory SHA-256</dt><dd>{{ inventory.sha256 }}</dd></div>
+        {% endif %}
+      </dl>
+    </details>
+  </section>
+
+  {% if inventory %}
+  <section class="report-card" aria-labelledby="files-heading">
+    <div class="report-card-heading"><h2 id="files-heading">Source files <span>({{ files.paginator.count }})</span></h2></div>
+    <ul class="report-files">
+      {% for file in files %}
+      <li>
+        <div><code>{{ file.path }}</code><p>{{ file.category|capfirst }}{% if file.reason %} · {{ file.reason }}{% endif %}</p></div>
+        <span class="report-badge report-badge--{{ file.status }}">{{ file.status|capfirst }}</span>
+      </li>
+      {% empty %}
+      <li>The snapshot contains no files.</li>
+      {% endfor %}
+    </ul>
+    {% if files.has_other_pages %}
+    <nav class="report-pagination" aria-label="File pages">
+      {% if files.has_previous %}<a href="?files={{ files.previous_page_number }}#files-heading">Previous files</a>{% endif %}
+      <span>Page {{ files.number }} of {{ files.paginator.num_pages }}</span>
+      {% if files.has_next %}<a href="?files={{ files.next_page_number }}#files-heading">Next files</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}{% if pending %}<script defer src="{% static 'js/understanding.js' %}"></script>{% endif %}{% endblock %}

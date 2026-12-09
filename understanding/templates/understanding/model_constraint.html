@@ -1,0 +1,7 @@
+<span class="report-badge {% if constraint.value is None %}report-badge--partial{% else %}report-badge--excluded{% endif %}">{% if constraint.layer == "database" %}Database{% else %}Model validation{% endif %}</span>
+{{ constraint.label }}
+{% if constraint.value is None %} · Unresolved
+{% elif constraint.value.field %} · <code>{{ constraint.value.field }} ≥ {{ constraint.value.minimum }}</code>
+{% elif constraint.label == "Unique fields" %} · {{ constraint.value|join:", " }}
+{% else %} · {{ constraint.value }}
+{% endif %}
